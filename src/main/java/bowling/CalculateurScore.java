@@ -45,6 +45,7 @@ public class CalculateurScore {
             score += obtenirBonusSpare(tours, indexTour);
         }
         
+        
         return score;
     }
 
