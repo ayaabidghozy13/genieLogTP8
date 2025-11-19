@@ -2,7 +2,9 @@ package bowling;
 
 import java.util.List;
 
-
+/**
+ * Calcule le score total d'une partie
+ */
 public class CalculateurScore {
 
     /**
@@ -13,70 +15,69 @@ public class CalculateurScore {
     public int calculerScoreTotal(List<Tour> tours) {
         int scoreTotal = 0;
         
-        for (int i = 0; i < tours.size(); i++) {
+        // Un jeu de bowling a exactement 10 tours (frames)
+        int tailleJeu = Math.min(tours.size(), 10); 
+        
+        for (int i = 0; i < tailleJeu; i++) {
             Tour tour = tours.get(i);
             
-            if (tour.estDernierTour()) {
-                // Le dernier tour a ses propres règles
-                scoreTotal += calculerScoreDernierTour(tour);
-            } else {
-                scoreTotal += calculerScoreTour(tour, tours, i);
-            }
+            // Le calcul est le même pour tous les tours (y compris le 10e) : 
+            // score du tour + bonus
+            scoreTotal += calculerScoreTour(tour, tours, i);
         }
         
         return scoreTotal;
     }
 
     /**
-     * Calcule le score d'un tour (hors dernier tour)
+     * Calcule le score d'un tour, incluant les bonus éventuels.
      * @param tour le tour à calculer
      * @param tours la liste de tous les tours
      * @param indexTour l'index du tour dans la liste
-     * @return le score du tour
+     * @return le score du tour (incluant les bonus)
      */
     private int calculerScoreTour(Tour tour, List<Tour> tours, int indexTour) {
         int score = tour.getQuillesAbattuesTour();
         
         if (tour.estStrike()) {
             // Strike : ajouter les 2 prochains lancers
-            score += obtenirBonusStrike(tours, indexTour);
+            // Un Strike au tour 10 (1er lancer) n'a pas de bonus d'un autre tour
+            if (tour.getNumeroTour() < 10) { 
+                score += obtenirBonusStrike(tours, indexTour);
+            }
         } else if (tour.estSpare()) {
             // Spare : ajouter le prochain lancer
-            score += obtenirBonusSpare(tours, indexTour);
+            // Un Spare au tour 10 n'a pas de bonus d'un autre tour
+            if (tour.getNumeroTour() < 10) { 
+                score += obtenirBonusSpare(tours, indexTour);
+            }
         }
-        
         
         return score;
     }
 
     /**
-     * Calcule le score du dernier tour
-     * @param dernierTour le dernier tour
-     * @return le score du dernier tour
-     */
-    private int calculerScoreDernierTour(Tour dernierTour) {
-        // Au dernier tour, on compte simplement toutes les quilles abattues
-        return dernierTour.getQuillesAbattuesTour();
-    }
-
-    /**
-     * Obtient le bonus pour un strike (2 prochains lancers)
+     * Obtient le bonus pour un strike (2 prochains lancers).
      * @param tours la liste des tours
-     * @param indexTourStrike l'index du tour avec strike
+     * @param indexTourStrike l'index du tour avec strike (doit être < 9)
      * @return le bonus du strike
      */
     private int obtenirBonusStrike(List<Tour> tours, int indexTourStrike) {
         int bonus = 0;
         int lancersComptes = 0;
         
-        // Chercher les 2 prochains lancers
-        for (int i = indexTourStrike + 1; i < tours.size() && lancersComptes < 2; i++) {
+        // Chercher les 2 prochains lancers à partir du tour suivant
+        for (int i = indexTourStrike + 1; i < tours.size(); i++) {
             Tour tourSuivant = tours.get(i);
             List<Lancer> lancers = tourSuivant.getLancers();
             
-            for (int j = 0; j < lancers.size() && lancersComptes < 2; j++) {
-                bonus += lancers.get(j).getQuillesAbattues();
-                lancersComptes++;
+            for (Lancer lancer : lancers) {
+                if (lancersComptes < 2) {
+                    bonus += lancer.getQuillesAbattues();
+                    lancersComptes++;
+                } else {
+                    return bonus;
+                }
             }
         }
         
@@ -84,13 +85,13 @@ public class CalculateurScore {
     }
 
     /**
-     * Obtient le bonus pour un spare (1 prochain lancer)
+     * Obtient le bonus pour un spare (1 prochain lancer).
      * @param tours la liste des tours
-     * @param indexTourSpare l'index du tour avec spare
+     * @param indexTourSpare l'index du tour avec spare (doit être < 9)
      * @return le bonus du spare
      */
     private int obtenirBonusSpare(List<Tour> tours, int indexTourSpare) {
-        // Chercher le prochain lancer
+        // Chercher le prochain lancer à partir du tour suivant
         for (int i = indexTourSpare + 1; i < tours.size(); i++) {
             Tour tourSuivant = tours.get(i);
             List<Lancer> lancers = tourSuivant.getLancers();
@@ -100,6 +101,7 @@ public class CalculateurScore {
             }
         }
         
-        return 0; // Aucun lancer suivant trouvé
+        return 0;
     }
 }
+
